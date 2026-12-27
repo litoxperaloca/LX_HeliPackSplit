@@ -4,13 +4,8 @@
 -- coincidir, ese parche se omite con aviso en console.txt y el original sigue
 -- funcionando igual.
 --
--- Heli Pack son cinco copias del mismo codigo, una por helicoptero. Este
--- archivo es el de UH60BH; los otros cuatro llevan los mismos parches.
-require "LXHP_Core"
+-- Solo tres helicopteros tienen armas y sus Weapons.lua son copias: los parches estan
+-- una sola vez en LXHP_Weapons.lua.
+require "LXHP_Weapons"
 
-return LXHP.LoadPatched("media/lua/client/UH60BH/Weapons.lua", {
-    { id = "disparar_con_el_gatillo", count = 1,
-      find = [=[    if not vehicle or UH60BH.typing() or not (gunsHeld or isKeyDown(FIRE_KEY)) then return end]=],
-      repl = [=[    if not vehicle or UH60BH.typing() or not (gunsHeld or isKeyDown(FIRE_KEY)
-        or LXHP.button(LXHP.driverOf(vehicle), "fire")) then return end]=] },
-})
+return LXHP.LoadPatched("media/lua/client/UH60BH/Weapons.lua", LXHP.weaponPatches("UH60BH", "FIRE_KEY", "RELOAD_KEY"))

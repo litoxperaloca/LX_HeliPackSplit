@@ -243,6 +243,27 @@ function LXHP.button(player, cual)
     return ok and down == true
 end
 
+-- El teclado y el raton son del jugador 1. Sin piloto (nil) deja pasar, para que el original
+-- siga dando sus avisos.
+function LXHP.hasKeys(player)
+    return player == nil or LXHP.numOf(player) == 0
+end
+
+function LXHP.mouse()
+    return getMouseX(), getMouseY()
+end
+
+-- Si ese piloto apunta con la nariz del helicoptero en vez del raton. El jugador 1 con mando
+-- vuelve al raton en cuanto lo mueve, como hace el juego en sus ventanas.
+function LXHP.aimsWithPad(player)
+    local n = LXHP.numOf(player)
+    if n == nil then return false end
+    if n ~= 0 then return true end
+    if LXHP.joypadId(0) == nil then return false end
+    if type(wasMouseActiveMoreRecentlyThanJoypad) ~= "function" then return true end
+    return not wasMouseActiveMoreRecentlyThanJoypad()
+end
+
 -- =====================================================================
 -- Cargador de parches de texto
 -- =====================================================================
