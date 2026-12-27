@@ -6,7 +6,7 @@
 
 > Heli Pack is five copies of the same code and 81% of its player lookups are pinned to player 1. Fixing that turned out to need 38 changes, not four hundred.
 
-`Project Zomboid B42.21+` · `v1.0.0` · `CC0`
+`Project Zomboid B42.21+` · `v1.1.0` · `CC0`
 
 [English](#english) · [Español](#español) · [Русский](#русский)
 

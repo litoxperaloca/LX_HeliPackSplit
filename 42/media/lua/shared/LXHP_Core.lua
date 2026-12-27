@@ -70,17 +70,42 @@ function LXHP.driverOf(vehicle)
     return nil
 end
 
--- El primer jugador local sentado en una aeronave del mod. isAircraft viene
--- del helicoptero que llama, porque cada copia tiene la suya.
+-- El jugador local que pilotea una aeronave del mod; si nadie pilotea, el primero que
+-- vaya sentado en una. Quien maneja va antes: con el jugador 1 de acompanante, el mod
+-- lo tomaba a el por piloto y al 2 no le daba panel. isAircraft viene del helicoptero
+-- que llama, porque cada copia tiene la suya.
 function LXHP.pilotIn(isAircraft)
+    local seated, inside = nil, nil
     for _, p in ipairs(LXHP.localPlayers()) do
         local ok, v = pcall(function() return p:getVehicle() end)
         if ok and v ~= nil then
             local okA, yes = pcall(isAircraft, v)
-            if okA and yes then return p, v end
+            if okA and yes then
+                local okD, drives = pcall(function() return v:isDriver(p) end)
+                if okD and drives == true then return p, v end
+                if seated == nil then seated, inside = p, v end
+            end
         end
     end
-    return nil, nil
+    return seated, inside
+end
+
+-- De quien es el panel de instrumentos. Se reubica cuando cambia el piloto o cuando la
+-- pantalla se divide o se vuelve a unir.
+function LXHP.hudOwner(hud, player)
+    local n = LXHP.numOf(player) or 0
+    local l, t, w, h = LXHP.viewport(player)
+    local key = n .. ":" .. l .. ":" .. t .. ":" .. w .. ":" .. h
+    -- cambio de piloto sin bajarse nadie: al anterior se le devuelve el zoom que se le habia alejado
+    if hud.lxNum ~= nil and hud.lxNum ~= n and (hud.zoomHeld or 0) > 0 then
+        for _ = 1, hud.zoomHeld do getCore():doZoomScroll(hud.lxNum, -1) end
+        hud.zoomHeld = 0
+    end
+    hud.lxPilot, hud.lxNum = player, n
+    if hud.lxKey ~= key then
+        hud.lxKey = key
+        if hud.panel then hud.panel:relayout() end
+    end
 end
 
 -- =====================================================================
