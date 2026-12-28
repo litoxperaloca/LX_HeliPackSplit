@@ -146,7 +146,7 @@ Menú principal > Opciones > MODS > "LX Heli Pack Split": mapeo de sticks (helic
 
 ### Notas
 
-- **No se instalá nada dentro de la carpeta de Heli Pack.** Cada parche se compara contra un fragmento exacto; si Heli Pack se actualiza y un fragmento deja de coincidir, ese parche se omite, un cartel lo avisa en pantalla y su código original corre sin cambios. 153 cambios en 33 archivos de 5 helicópteros, generados desde una sola lista y comprobados contra el Heli Pack instalado antes de publicar.
+- **No se instala nada dentro de la carpeta de Heli Pack.** Cada parche se compara contra un fragmento exacto; si Heli Pack se actualiza y un fragmento deja de coincidir, ese parche se omite, un cartel lo avisa en pantalla y su código original corre sin cambios. 153 cambios en 33 archivos de 5 helicópteros, generados desde una sola lista y comprobados contra el Heli Pack instalado antes de publicar.
 - Al iniciar la partida se imprime en `console.txt` un resumen de cuantos cambios se aplicaron. Vale la pena mirarlo la primera vez.
 - Verificado con un simulador: 20 pruebas sobre la paridad con el teclado jugando solo, la zona muerta y su reescalado, los dos mapeos de sticks, y que jugador local termina volando. A quien juega con teclado y sin mando no se le cambia nada.
 - Debe cargar **después** de Heli Pack. El `mod.info` ya lo declara.
