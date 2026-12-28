@@ -1,16 +1,18 @@
--- LX_HeliPackSplit: reemplaza este archivo de Heli Pack por un cargador que
--- lee el ORIGINAL instalado, le aplica los cambios de pantalla dividida y
--- mando en memoria, y lo ejecuta. Si Heli Pack cambia y un fragmento deja de
--- coincidir, ese parche se omite con aviso en console.txt y el original sigue
--- funcionando igual.
---
--- Heli Pack son cinco copias del mismo codigo, una por helicoptero. Este
--- archivo es el de UH60BH; los otros cuatro llevan los mismos parches.
+-- LX_HeliPackSplit: lee el ORIGINAL de Heli Pack instalado
+-- (media/lua/client/UH60BH/Net.lua),
+-- le aplica estos parches en memoria y lo ejecuta. Si el original cambia y un parche no
+-- encaja, se omite y se avisa en pantalla y en console.txt.
+-- Generado por gen_helipack_split.py: no editar a mano.
 require "LXHP_Core"
 
 return LXHP.LoadPatched("media/lua/client/UH60BH/Net.lua", {
-    { id = "reporte_de_cualquier_piloto_local", count = 1,
-      find = [=[    local p = getSpecificPlayer(0)
+    {
+        id = "reporte_de_cualquier_piloto_local",
+        count = 1,
+        find = [=[
+    local p = getSpecificPlayer(0)
     if p and s.vehicle:isDriver(p) then return end]=],
-      repl = [=[    if LXHP.driverOf(s.vehicle) ~= nil then return end]=] },
+        repl = [=[
+    if LXHP.driverOf(s.vehicle) ~= nil then return end]=],
+    },
 })

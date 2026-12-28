@@ -1,0 +1,72 @@
+{
+  "UI_LXHP_name": {
+    "EN": "LX Heli Pack Split-Screen",
+    "ES": "LX Heli Pack pantalla dividida",
+    "RU": "LX Heli Pack: разделённый экран"
+  },
+  "UI_LXHP_desc": {
+    "EN": "Split-screen and controller support for Heli Pack. Player 2 can finally fly, and the sticks give finer control than the keyboard ever could.",
+    "ES": "Pantalla dividida y mando para Heli Pack. El jugador 2 también vuela, y los sticks dan un control más fino que el teclado.",
+    "RU": "Поддержка разделённого экрана и геймпада для Heli Pack. Второй игрок наконец может летать, а стики дают более тонкое управление, чем клавиатура."
+  },
+  "UI_LXHP_layout": {
+    "EN": "Stick layout (1 helicopter, 2 game)",
+    "ES": "Mapeo de sticks (1 helicóptero, 2 juego)",
+    "RU": "Раскладка стиков (1 вертолёт, 2 игра)"
+  },
+  "UI_LXHP_layout_tip": {
+    "EN": "1 = how a real helicopter works: left stick is collective (up/down) and pedals (turn), right stick is the cyclic (forward/back and sideways). 2 = what you expect coming from a car: left stick is forward/back and turn, right stick is up/down and sideways.",
+    "ES": "1 = como un helicóptero de verdad: stick izquierdo es colectivo (subir/bajar) y pedales (giro), stick derecho es el cíclico (adelante/atrás y lateral). 2 = lo que esperás viniendo de un auto: izquierdo adelante/atrás y giro, derecho subir/bajar y lateral.",
+    "RU": "1 = как у настоящего вертолёта: левый стик — общий шаг (вверх/вниз) и педали (поворот), правый — ручка циклического шага. 2 = привычное по автомобилю: левый — вперёд/назад и поворот, правый — вверх/вниз и вбок."
+  },
+  "UI_LXHP_dead": {
+    "EN": "Stick dead zone",
+    "ES": "Zona muerta del stick",
+    "RU": "Мёртвая зона стика"
+  },
+  "UI_LXHP_dead_tip": {
+    "EN": "Sticks never rest at exactly zero. Below this the stick is ignored, and what is left is rescaled so the useful travel still runs from 0 to 1 instead of jumping. Raise it if your helicopter drifts on its own.",
+    "ES": "Los sticks nunca descansan exactamente en cero. Por debajo de esto se ignora, y lo que queda se reescala para que el recorrido útil siga yendo de 0 a 1 en vez de arrancar de golpe. Subila si el helicóptero se te va solo.",
+    "RU": "Стики никогда не стоят ровно в нуле. Ниже этого значение игнорируется, а остаток масштабируется, чтобы ход шёл от 0 до 1 без рывка."
+  },
+  "UI_LXHP_invert": {
+    "EN": "Invert up/down",
+    "ES": "Invertir subir/bajar",
+    "RU": "Инвертировать подъём и спуск"
+  },
+  "UI_LXHP_invert_tip": {
+    "EN": "Push forward to descend, like a flight stick. Forward and back stay the same.",
+    "ES": "Empujar adelante para bajar, como una palanca de vuelo. No cambia avanzar y retroceder.",
+    "RU": "Наклон вперёд — снижение, как на лётной ручке. Движение вперёд и назад не меняется."
+  },
+  "UI_LXHP_reload": {
+    "EN": "Reload guns and rockets",
+    "ES": "Recargar armas y cohetes",
+    "RU": "Перезарядить орудия и ракеты"
+  },
+  "UI_LXHP_rockets": {
+    "EN": "Rockets (LT): %1, %2 left",
+    "ES": "Cohetes (LT): %1, quedan %2",
+    "RU": "Ракеты (LT): %1, осталось %2"
+  },
+  "UI_LXHP_rocket_HE": {
+    "EN": "explosive",
+    "ES": "explosivos",
+    "RU": "фугасные"
+  },
+  "UI_LXHP_rocket_FIRE": {
+    "EN": "incendiary",
+    "ES": "incendiarios",
+    "RU": "зажигательные"
+  },
+  "UI_LXHP_map_show": {
+    "EN": "Show the cockpit map",
+    "ES": "Mostrar el mapa del tablero",
+    "RU": "Показать карту на панели"
+  },
+  "UI_LXHP_map_hide": {
+    "EN": "Hide the cockpit map",
+    "ES": "Ocultar el mapa del tablero",
+    "RU": "Скрыть карту на панели"
+  }
+}

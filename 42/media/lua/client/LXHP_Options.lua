@@ -25,16 +25,14 @@ local sDead   = opts:addSlider("DEADZONE", getText("UI_LXHP_dead"), 0.05, 0.45, 
 local tInv    = opts:addTickBox("INVERT_Y", getText("UI_LXHP_invert"), false,
                                 getText("UI_LXHP_invert_tip"))
 
-opts.apply = function(self)
-    CFG.layout   = (tonumber(sLayout:getValue()) == 2) and "juego" or "helicoptero"
-    CFG.deadzone = tonumber(sDead:getValue()) or 0.22
-    CFG.invertY  = (tInv:getValue() == true)
+opts.apply = function()
+    CFG.layout   = sLayout:getValue() == 2 and "juego" or "helicoptero"
+    CFG.deadzone = sDead:getValue()
+    CFG.invertY  = tInv:getValue() == true
     LXHP.log(("mando: layout %s, zona muerta %.2f, Y invertida %s")
         :format(CFG.layout, CFG.deadzone, CFG.invertY and "si" or "no"))
 end
 
 -- apply() lo llama el menu al aceptar; al arrancar hay que llamarlo nosotros
 -- para que los valores guardados lleguen a CFG antes del primer vuelo.
-if Events ~= nil and Events.OnGameStart ~= nil then
-    Events.OnGameStart.Add(function() pcall(opts.apply, opts) end)
-end
+Events.OnGameStart.Add(function() opts:apply() end)

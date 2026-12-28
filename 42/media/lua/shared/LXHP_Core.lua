@@ -33,39 +33,57 @@
 ]]
 
 LXHP = LXHP or {}
-LXHP.TARGET_MOD = "UH60BlackHawk"
-LXHP.report = LXHP.report or {}
 
-local function log(msg) print("[LX_HeliPackSplit] " .. tostring(msg)) end
-LXHP.log = log
+require("LXHP_Patch").install(LXHP, require("LXHP_Target"), "LoadPatched")
 
 -- =====================================================================
--- Jugadores locales
+-- Jugadores locales y sus asientos
 -- =====================================================================
+-- Heli Pack pregunta por el piloto decenas de veces por tick (cinco copias, cada una con su panel,
+-- su mapa, sus armas...). Quien esta sentado donde se averigua una vez por tick y se guarda aca.
 
-function LXHP.localPlayers()
-    local list = {}
-    if type(getSpecificPlayer) ~= "function" then return list end
+local seats = { count = 0, players = {}, vehicles = {}, drives = {} }
+local fresh = false
+
+local function forgetSeats() fresh = false end
+
+local function look()
+    if fresh then return end
+    local n = 0
     for i = 0, 3 do
-        local ok, p = pcall(getSpecificPlayer, i)
-        if ok and p ~= nil then list[#list + 1] = p end
+        local p = getSpecificPlayer(i)
+        if p then
+            n = n + 1
+            local v = p:getVehicle()
+            seats.players[n], seats.vehicles[n] = p, v or false
+            seats.drives[n] = v ~= nil and v:isDriver(p) == true
+        end
     end
-    return list
+    for i = n + 1, seats.count do seats.players[i], seats.vehicles[i], seats.drives[i] = nil, nil, nil end
+    seats.count = n
+    fresh = true
+end
+
+-- Este archivo carga antes que los de Heli Pack, asi que es el primero en cada tick.
+Events.OnTick.Add(forgetSeats)
+
+-- Lista de los jugadores de esta maquina. Es siempre la misma tabla: leerla, no guardarla.
+function LXHP.localPlayers()
+    look()
+    return seats.players
 end
 
 function LXHP.numOf(player)
-    if player == nil then return nil end
-    local ok, n = pcall(function() return player:getPlayerNum() end)
-    if ok and type(n) == "number" and n >= 0 and n <= 3 then return n end
-    return nil
+    local n = player and player:getPlayerNum()
+    return n and n >= 0 and n <= 3 and n or nil
 end
 
 -- El jugador local que conduce ESE vehiculo, si hay alguno.
 function LXHP.driverOf(vehicle)
     if vehicle == nil then return nil end
-    for _, p in ipairs(LXHP.localPlayers()) do
-        local ok, isD = pcall(function() return vehicle:isDriver(p) end)
-        if ok and isD == true then return p end
+    look()
+    for i = 1, seats.count do
+        if seats.drives[i] and seats.vehicles[i] == vehicle then return seats.players[i] end
     end
     return nil
 end
@@ -75,19 +93,17 @@ end
 -- lo tomaba a el por piloto y al 2 no le daba panel. isAircraft viene del helicoptero
 -- que llama, porque cada copia tiene la suya.
 function LXHP.pilotIn(isAircraft)
-    local seated, inside = nil, nil
-    for _, p in ipairs(LXHP.localPlayers()) do
-        local ok, v = pcall(function() return p:getVehicle() end)
-        if ok and v ~= nil then
-            local okA, yes = pcall(isAircraft, v)
-            if okA and yes then
-                local okD, drives = pcall(function() return v:isDriver(p) end)
-                if okD and drives == true then return p, v end
-                if seated == nil then seated, inside = p, v end
-            end
+    look()
+    local seated = nil
+    for i = 1, seats.count do
+        local v = seats.vehicles[i]
+        if v and isAircraft(v) then
+            if seats.drives[i] then return seats.players[i], v end
+            seated = seated or i
         end
     end
-    return seated, inside
+    if seated then return seats.players[seated], seats.vehicles[seated] end
+    return nil, nil
 end
 
 -- De quien es el panel de instrumentos. Se reubica cuando cambia el piloto o cuando la
@@ -95,15 +111,15 @@ end
 function LXHP.hudOwner(hud, player)
     local n = LXHP.numOf(player) or 0
     local l, t, w, h = LXHP.viewport(player)
-    local key = n .. ":" .. l .. ":" .. t .. ":" .. w .. ":" .. h
     -- cambio de piloto sin bajarse nadie: al anterior se le devuelve el zoom que se le habia alejado
     if hud.lxNum ~= nil and hud.lxNum ~= n and (hud.zoomHeld or 0) > 0 then
         for _ = 1, hud.zoomHeld do getCore():doZoomScroll(hud.lxNum, -1) end
         hud.zoomHeld = 0
     end
+    local moved = hud.lxNum ~= n or hud.lxL ~= l or hud.lxT ~= t or hud.lxW ~= w or hud.lxH ~= h
     hud.lxPilot, hud.lxNum = player, n
-    if hud.lxKey ~= key then
-        hud.lxKey = key
+    if moved then
+        hud.lxL, hud.lxT, hud.lxW, hud.lxH = l, t, w, h
         if hud.panel then hud.panel:relayout() end
     end
 end
@@ -111,38 +127,12 @@ end
 -- =====================================================================
 -- Mitad de pantalla
 -- =====================================================================
--- Fuera de pantalla dividida el viewport ES la ventana entera, asi que todo
--- lo que use esto se comporta igual que el original para quien juega solo.
 
+-- Fuera de pantalla dividida es la ventana entera, asi que todo lo que use esto se comporta
+-- igual que el original para quien juega solo.
 function LXHP.viewport(player)
-    local core = getCore()
-    local sw, sh = core:getScreenWidth(), core:getScreenHeight()
-    if type(getPlayerScreenWidth) ~= "function" then return 0, 0, sw, sh end
     local n = LXHP.numOf(player) or 0
-    local okW, w = pcall(getPlayerScreenWidth, n)
-    local okH, h = pcall(getPlayerScreenHeight, n)
-    local okL, l = pcall(getPlayerScreenLeft, n)
-    local okT, t = pcall(getPlayerScreenTop, n)
-    if not (okW and okH and okL and okT) then return 0, 0, sw, sh end
-    if type(w) ~= "number" or type(h) ~= "number" or w <= 0 or h <= 0 then
-        return 0, 0, sw, sh
-    end
-    return l or 0, t or 0, w, h
-end
-
-local function clamp(v, lo, hi)
-    if hi < lo then return lo end
-    if v < lo then return lo end
-    if v > hi then return hi end
-    return v
-end
-
-function LXHP.centre(player, w, h)
-    local l, t, vw, vh = LXHP.viewport(player)
-    local x = l + (vw - (tonumber(w) or 0)) / 2
-    local y = t + (vh - (tonumber(h) or 0)) / 2
-    return math.floor(clamp(x, l, l + vw - (tonumber(w) or 0))),
-           math.floor(clamp(y, t, t + vh - (tonumber(h) or 0)))
+    return getPlayerScreenLeft(n), getPlayerScreenTop(n), getPlayerScreenWidth(n), getPlayerScreenHeight(n)
 end
 
 -- =====================================================================
@@ -154,6 +144,7 @@ end
 --   stick derecho    Y = ciclico adelante / atras      X = ciclico lateral
 -- Con layout = "juego" se cambia a lo que espera quien viene de un auto:
 --   izquierdo Y = adelante / atras, derecho Y = subir / bajar.
+-- invertY da vuelta solo subir / bajar. Hasta la 1.1 invertia tambien adelante / atras.
 LXHP.cfg = {
     layout   = "helicoptero",
     deadzone = 0.22,   -- los sticks nunca descansan exactamente en cero
@@ -161,26 +152,17 @@ LXHP.cfg = {
 }
 
 function LXHP.joypadId(playerNum)
-    if type(getJoypadData) ~= "function" then return nil end
-    local ok, jd = pcall(getJoypadData, playerNum)
-    if not ok or jd == nil then return nil end
-    local okId, id = pcall(function() return jd.id end)
-    if okId and id ~= nil then return id end
-    return nil
+    local data = playerNum and getJoypadData(playerNum)
+    return data and data.id or nil
 end
 
--- Lee un stick con zona muerta, reescalando lo que queda para que el recorrido
--- util siga yendo de 0 a 1 (si no, el control arranca de golpe en 0.22).
-local function readAxis(fn, id)
-    if type(fn) ~= "function" then return 0 end
-    local ok, v = pcall(fn, id)
-    if not ok or type(v) ~= "number" then return 0 end
+-- Zona muerta, reescalando lo que queda para que el recorrido util siga yendo de 0 a 1
+-- (si no, el control arranca de golpe en 0.22).
+local function trim(v)
     local dz = LXHP.cfg.deadzone
-    local a = math.abs(v)
-    if a <= dz then return 0 end
-    local scaled = (a - dz) / (1 - dz)
-    if scaled > 1 then scaled = 1 end
-    return (v < 0) and -scaled or scaled
+    if v > dz then return math.min(1, (v - dz) / (1 - dz)) end
+    if v < -dz then return math.max(-1, (v + dz) / (1 - dz)) end
+    return 0
 end
 
 --[[
@@ -193,54 +175,29 @@ end
 
     Jugando solo y sin mando el resultado es identico al original.
 ]]
-function LXHP.axis(player, cual, posKey, negKey)
+function LXHP.axis(player, which, posKey, negKey)
     local n = LXHP.numOf(player)
-    local id = n and LXHP.joypadId(n) or nil
-
-    if id ~= nil then
-        local izqX = readAxis(rawget(_G, "getJoypadMovementAxisX"), id)
-        local izqY = readAxis(rawget(_G, "getJoypadMovementAxisY"), id)
-        local derX = readAxis(rawget(_G, "getJoypadAimingAxisX"), id)
-        local derY = readAxis(rawget(_G, "getJoypadAimingAxisY"), id)
+    local id = LXHP.joypadId(n)
+    if id then
+        if which == "yaw" then return trim(getJoypadMovementAxisX(id)) end
+        if which == "strafe" then return trim(getJoypadAimingAxisX(id)) end
         -- en los sticks, Y crece hacia ABAJO
-        local sube, adelante
-        if LXHP.cfg.layout == "juego" then
-            adelante, sube = -izqY, -derY
-        else
-            sube, adelante = -izqY, -derY
-        end
-        if LXHP.cfg.invertY then sube, adelante = -sube, -adelante end
-
-        if cual == "vertical" then return sube end
-        if cual == "fwd"      then return adelante end
-        if cual == "yaw"      then return izqX end
-        if cual == "strafe"   then return derX end
-        return 0
+        local left = (which == "vertical") == (LXHP.cfg.layout ~= "juego")
+        local value = -trim(left and getJoypadMovementAxisY(id) or getJoypadAimingAxisY(id))
+        if which == "vertical" and LXHP.cfg.invertY then return -value end
+        return value
     end
-
-    -- sin mando: teclado, y solo para quien tiene el teclado
     if n ~= nil and n ~= 0 then return 0 end
-    if type(isKeyDown) ~= "function" then return 0 end
-    local a = 0
-    local okP, downP = pcall(isKeyDown, posKey)
-    local okN, downN = pcall(isKeyDown, negKey)
-    if okP and downP then a = a + 1 end
-    if okN and downN then a = a - 1 end
-    return a
+    return (isKeyDown(posKey) and 1 or 0) - (isKeyDown(negKey) and 1 or 0)
 end
 
--- Boton de accion (arrancar motor, disparar) del mando de ese jugador.
-function LXHP.button(player, cual)
-    local n = LXHP.numOf(player)
-    local id = n and LXHP.joypadId(n) or nil
-    if id == nil then return false end
-    local fn
-    if cual == "fire" then fn = rawget(_G, "isJoypadRTPressed")
-    elseif cual == "start" then fn = rawget(_G, "isJoypadAPressed")
-    else return false end
-    if type(fn) ~= "function" then return false end
-    local ok, down = pcall(fn, id)
-    return ok and down == true
+-- Botones del mando de ese jugador: arrancar el motor, disparar, tirar un cohete.
+function LXHP.button(player, which)
+    local id = LXHP.joypadId(LXHP.numOf(player))
+    if not id then return false end
+    if which == "fire" then return isJoypadRTPressed(id) end
+    if which == "rocket" then return isJoypadLTPressed(id) end
+    return which == "start" and isJoypadAPressed(id)
 end
 
 -- El teclado y el raton son del jugador 1. Sin piloto (nil) deja pasar, para que el original
@@ -259,108 +216,55 @@ function LXHP.aimsWithPad(player)
     local n = LXHP.numOf(player)
     if n == nil then return false end
     if n ~= 0 then return true end
-    if LXHP.joypadId(0) == nil then return false end
-    if type(wasMouseActiveMoreRecentlyThanJoypad) ~= "function" then return true end
-    return not wasMouseActiveMoreRecentlyThanJoypad()
+    return LXHP.joypadId(0) ~= nil and not wasMouseActiveMoreRecentlyThanJoypad()
 end
 
 -- =====================================================================
--- Cargador de parches de texto
+-- Armas con mando
 -- =====================================================================
 
-local function readModFile(modId, rel)
-    local ok, reader = pcall(getModFileReader, modId, rel, false)
-    if not ok or not reader then return nil end
-    local lines = {}
-    local line = reader:readLine()
-    while line ~= nil do
-        lines[#lines + 1] = line
-        line = reader:readLine()
+-- Corre en cada tick con el piloto ya resuelto. RT dispara (lo resuelve el parche); aca va lo demas:
+--   LT               cohete del tipo elegido, solo en vuelo: en tierra LT es el freno. Mantenido, salen
+--                    de a uno, con la pausa del original.
+--   RT sin balas     recarga, una vez por apretada.
+function LXHP.padWeapons(heli, player, vehicle)
+    local W = heli.Weapons
+    if not LXHP.button(player, "rocket") then
+        W.lxNoRockets = nil
+    elseif not W.lxNoRockets and heli.Runtime.isAirborne(vehicle) then
+        local _, why = W.launch(player, vehicle)
+        W.lxNoRockets = why == "empty" or nil
     end
-    reader:close()
-    return table.concat(lines, "\n") .. "\n"
+    if not LXHP.button(player, "fire") then
+        W.lxReloaded = nil
+    elseif W.getRounds() <= 0 and not W.lxReloaded then
+        W.lxReloaded = true
+        W._reload()
+    end
 end
 
-local function escapePattern(s)
-    return (string.gsub(s, "[%^%$%(%)%%%.%[%]%*%+%-%?]", function(c) return "%" .. c end))
+local function guarded(W, fn, ...)
+    local ok, err = pcall(fn, ...)
+    if not ok then W.fail(err) end
 end
 
-local function plainReplace(src, find, repl)
-    local pat = escapePattern(find)
-    local parts, pos, count = {}, 1, 0
-    while true do
-        local s, e = string.find(src, pat, pos)
-        if not s then break end
-        parts[#parts + 1] = string.sub(src, pos, s - 1)
-        parts[#parts + 1] = repl
-        pos = e + 1
-        count = count + 1
+-- Lo que en teclado son la R, la K y los botones del panel: al menu radial de quien pilotea con mando.
+-- heliId: nombre de la tabla global, que es tambien el prefijo de los iconos de esa copia.
+function LXHP.pilotSlices(menu, player, vehicle, heli, heliId)
+    if not LXHP.joypadId(LXHP.numOf(player)) then return end
+    local W = heli.Weapons
+    if W and not W.off then
+        menu:addSlice(getText("UI_LXHP_reload"), getTexture("media/ui/FirearmRadial_BulletsIntoFirearm.png"),
+            guarded, W, W._reload)
+        local fire = W.selected() == "FIRE"
+        local current = fire and "FIRE" or "HE"
+        menu:addSlice(getText("UI_LXHP_rockets", getText("UI_LXHP_rocket_" .. current), tostring(W.missilesLeft(vehicle, current))),
+            getTexture("Item_" .. heliId .. (fire and "_RocketFire" or "_RocketHE")),
+            guarded, W, W.select, fire and "HE" or "FIRE")
     end
-    parts[#parts + 1] = string.sub(src, pos)
-    return table.concat(parts), count
-end
-
-local function countOccurrences(src, find)
-    local _, n = plainReplace(src, find, "")
-    return n
-end
-
-LXHP._plainReplace = plainReplace
-
-function LXHP.LoadPatched(rel, patches)
-    local src = readModFile(LXHP.TARGET_MOD, rel)
-    if not src then
-        log("ERROR: no pude leer " .. rel .. " de " .. LXHP.TARGET_MOD ..
-            ". Heli Pack activo? (archivo NO cargado)")
-        return false
+    if heli.Nav and heli.HUD then
+        local shown = heli.Nav.isWanted()
+        menu:addSlice(getText(shown and "UI_LXHP_map_hide" or "UI_LXHP_map_show"),
+            getTexture("media/ui/Sidebar/48/Map_" .. (shown and "On" or "Off") .. "_48.png"), heli.HUD.press, "MAP", player, vehicle)
     end
-
-    local applied, skipped, total = {}, {}, 0
-    local patched = src
-    for _, p in ipairs(patches) do
-        local n = countOccurrences(patched, p.find)
-        local ok
-        if p.count == "*" then ok = n > 0 else ok = (n == (p.count or 1)) end
-        if ok then
-            patched = plainReplace(patched, p.find, p.repl)
-            applied[#applied + 1] = p.id
-            total = total + n
-        else
-            skipped[#skipped + 1] = p.id .. " (encontrado " .. n ..
-                ", esperado " .. tostring(p.count) .. ")"
-        end
-    end
-
-    local chunk, err = loadstring(patched, "@UH60BlackHawk/" .. rel)
-    if not chunk then
-        log("ERROR compilando " .. rel .. " parcheado: " .. tostring(err) ..
-            " -> uso el ORIGINAL sin parches")
-        chunk, err = loadstring(src, "@UH60BlackHawk/" .. rel)
-        applied, total = {}, 0
-        if not chunk then
-            log("ERROR compilando original " .. rel .. ": " .. tostring(err))
-            return false
-        end
-    end
-
-    LXHP.report[rel] = { applied = applied, skipped = skipped, changes = total }
-    if #skipped > 0 then
-        log(rel .. ": " .. total .. " cambios, OMITIDOS: " .. table.concat(skipped, "; "))
-    end
-
-    if LXHP.DRY_RUN then return true end
-    return chunk()
-end
-
-if Events ~= nil and Events.OnGameStart ~= nil then
-    Events.OnGameStart.Add(function()
-        local files, changes, bad = 0, 0, 0
-        for _, r in pairs(LXHP.report or {}) do
-            files = files + 1
-            changes = changes + (r.changes or 0)
-            bad = bad + #r.skipped
-        end
-        log("pantalla dividida y mando: " .. changes .. " cambios en " .. files ..
-            " archivos" .. (bad > 0 and (", " .. bad .. " parches omitidos") or ""))
-    end)
 end
