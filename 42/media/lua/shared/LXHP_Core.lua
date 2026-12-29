@@ -197,7 +197,7 @@ function LXHP.button(player, which)
     if not id then return false end
     if which == "fire" then return isJoypadRTPressed(id) end
     if which == "rocket" then return isJoypadLTPressed(id) end
-    return which == "start" and isJoypadAPressed(id)
+    return which == "start" and JoypadButton.A:isDown(id)
 end
 
 -- El teclado y el raton son del jugador 1. Sin piloto (nil) deja pasar, para que el original
