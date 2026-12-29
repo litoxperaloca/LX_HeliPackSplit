@@ -2,6 +2,12 @@
 
 All notable changes to **LX Heli Pack Split-Screen Fix**.
 
+## v1.2.1
+
+### Fixed
+
+- Starting the engine with A on the gamepad. It called a function the game does not have, and that also turned off starting with W for the rest of the session as soon as player 1 used a gamepad.
+
 ## v1.2.0
 
 ### Added
