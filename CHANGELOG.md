@@ -2,6 +2,25 @@
 
 All notable changes to **LX Heli Pack Split-Screen Fix**.
 
+## v1.2.0
+
+### Added
+
+- Rockets on the gamepad: LT launches the selected kind, only in flight (on the ground LT is the brake). Hold it to fire them one after another.
+- Holding RT with an empty belt reloads by itself, once per press.
+- The vehicle radial menu (D-pad up) adds reload, rocket type and the cockpit map for whoever flies with a gamepad.
+- A notice on screen at game start if Heli Pack changed and something of this mod no longer fits. It was only in console.txt.
+
+### Fixed
+
+- "Invert the vertical axis" also inverted forward and back. It now inverts only up and down.
+- The cockpit map always followed player 1. It now follows whoever is flying, and player 1's K no longer hides it for player 2.
+
+### Changed
+
+- Who is sitting where is looked up once per tick. With two players it used to be asked dozens of times, with a new function every time.
+- All the patches come from one list in a generator: the same text used to be repeated for the five helicopters.
+
 ## v1.1.1
 
 ### Fixed
