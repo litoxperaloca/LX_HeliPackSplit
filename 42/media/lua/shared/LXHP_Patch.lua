@@ -6,9 +6,10 @@
     el resultado en memoria. Nada del autor se redistribuye ni se pisa en disco. Un parche que no
     encaja (el autor cambio ese texto) se omite y se avisa en pantalla; el resto del archivo sigue andando.
 
-    Cada parche es { id=, find=, repl=, count=, group=, alts=, optional= }:
+    Cada parche es { id=, find=, repl=, count=, group=, needs=, alts=, optional= }:
       count     ocurrencias exactas esperadas (1 si falta), o "*" para una o mas.
       group     los del mismo grupo dependen entre si: entran todos o ninguno.
+      needs     grupo (o id) anterior sin el cual este no sirve: si aquel no entro, este tampoco.
       alts      variantes { find=, repl=, count= } para otras versiones; se usa la primera que encaje.
       optional  algo que el autor quito en versiones nuevas: si no aparece no es un problema.
 ]]
@@ -75,7 +76,7 @@ end
 -- la cantidad de reemplazos hechos.
 function Patch.apply(src, patches)
     local text, applied, skipped, absent, changes = src, {}, {}, {}, 0
-    local done = {}
+    local done, inPlace = {}, {}
     for index, p in ipairs(patches) do
         if not done[index] then
             local batch = { index }
@@ -88,7 +89,9 @@ function Patch.apply(src, patches)
             for _, i in ipairs(batch) do
                 done[i] = true
                 local q = patches[i]
-                if problem == nil then
+                if problem == nil and q.needs and not inPlace[q.needs] then
+                    problem = q.id .. " (necesita " .. q.needs .. ")"
+                elseif problem == nil then
                     local changed, n, found = applyOne(trial, q)
                     if changed then
                         trial, count = changed, count + n
@@ -102,7 +105,11 @@ function Patch.apply(src, patches)
             end
             if problem == nil then
                 text, changes = trial, changes + count
-                for _, id in ipairs(ids) do applied[#applied + 1] = id end
+                if p.group then inPlace[p.group] = true end
+                for _, id in ipairs(ids) do
+                    applied[#applied + 1] = id
+                    inPlace[id] = true
+                end
             else
                 skipped[#skipped + 1] = (p.group and ("grupo " .. p.group .. ": ") or "") .. problem
             end
